@@ -6,6 +6,15 @@
 # Requiere: git, perl, python3. Sale con 1 si alguna prueba falla.
 set -u
 
+# AISLAMIENTO: la suite crea repositorios de mentira y hace commit, tag y push en ellos.
+# Al empujar desde un worktree, git le pasa GIT_DIR al pre-push, y esa variable gana a `cd`
+# y a `git -C`: todo eso iba al repositorio REAL y a su origin: puede dejar main y develop
+# del proyecto en GitHub con un solo archivo. Va antes que cualquier otro git.
+# shellcheck disable=SC2046  # una variable por palabra, a propósito
+unset $(git rev-parse --local-env-vars)
+# Y si algo volviera a escaparse, que no pueda salir de esta máquina.
+export GIT_ALLOW_PROTOCOL=file
+
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../../.." && pwd)"
 GIT_HOOK="$REPO_ROOT/.claude/hooks/git-guardrails.sh"
 SECRET_HOOK="$REPO_ROOT/.claude/hooks/secret-guardrails.sh"
@@ -23,6 +32,29 @@ CHECK_HOOKS="$REPO_ROOT/.github/scripts/check-hooks-enabled.sh"
 
 TMP="$(mktemp -d)"
 trap 'rm -rf "$TMP"' EXIT
+
+# La config de git de quien ejecuta la suite no puede cambiar el resultado. Con
+# `tag.gpgsign = true`, un `git tag` pide mensaje y falla: un falso rojo en local que en
+# CI no pasa. Se cambia la config ENTERA por una conocida, no opción por opción. Va por
+# GIT_CONFIG_GLOBAL y no por GIT_CONFIG_COUNT porque el pre-push borra las variables
+# locales de git (`--local-env-vars`) y esta no está entre ellas.
+cat >"$TMP/gitconfig" <<'CFG'
+[user]
+	name = Suite
+	email = suite@example.invalid
+[init]
+	defaultBranch = main
+[advice]
+	detachedHead = false
+CFG
+export GIT_CONFIG_GLOBAL="$TMP/gitconfig" GIT_CONFIG_NOSYSTEM=1
+
+# Freno: en una carpeta recién creada no puede haber ningún repositorio. Si git ve uno, los
+# comandos de abajo escribirían en él.
+if real="$(git -C "$TMP" rev-parse --absolute-git-dir 2>/dev/null)"; then
+  echo "❌ La suite no está aislada: git ve $real desde una carpeta vacía. No se ejecuta nada." >&2
+  exit 1
+fi
 
 pass=0
 fail=0
@@ -47,6 +79,40 @@ write_payload() { printf '{"tool_input":{"file_path":"%s"}}' "$1"; }
 git -C "$TMP" init -q -b main repo-main
 git -C "$TMP" init -q -b feat/x repo-feat
 git -C "$TMP" init -q -b develop repo-develop
+
+# Lo usa la prueba de aislamiento: hasta aquí ya se ha creado y escrito en repositorios.
+[ -z "${SUITE_SOLO_ARRANQUE:-}" ] || exit 0
+
+# ── Aislamiento del repositorio real ──────────────────────────────────────────
+echo "aislamiento:"
+SEN="$TMP/senuelo"
+git init -q -b main "$SEN"
+git -C "$SEN" -c user.email=t@t -c user.name=t commit -qm real --allow-empty
+estado_senuelo() { git -C "$SEN" for-each-ref; git -C "$SEN" symbolic-ref HEAD; git -C "$SEN" config --local --list; }
+antes="$(estado_senuelo)"
+GIT_DIR="$SEN/.git" SUITE_SOLO_ARRANQUE=1 bash "$REPO_ROOT/.github/scripts/tests/run-tests.sh" >/dev/null 2>&1
+check "con GIT_DIR heredada, la suite arranca" 0 $?
+[ "$antes" = "$(estado_senuelo)" ]; check "y no toca el repositorio al que apunta" 0 $?
+
+# El caso real entero: un push desde un worktree, con el pre-push de verdad.
+if [ -f "$REPO_ROOT/.githooks/pre-push" ]; then
+  WT="$TMP/wt-repo"
+  git init -q --bare "$TMP/wt-remoto.git"
+  git init -q -b main "$WT"
+  mkdir -p "$WT/.githooks" "$WT/.github/scripts"
+  cp "$REPO_ROOT/.githooks/pre-push" "$WT/.githooks/"
+  chmod +x "$WT/.githooks/pre-push"
+  printf 'echo "GIT_DIR=${GIT_DIR-}" >"%s"\ngit rev-parse --show-toplevel >>"%s"\n' "$TMP/wt-visto" "$TMP/wt-visto" >"$WT/.github/scripts/check-links.sh"
+  git -C "$WT" add -A
+  git -C "$WT" -c user.email=t@t -c user.name=t commit -qm t
+  git -C "$WT" remote add origin "$TMP/wt-remoto.git"
+  git -C "$WT" config core.hooksPath .githooks
+  git -C "$WT" worktree add -q -b chore/x "$TMP/wt-copia"
+  git -C "$TMP/wt-copia" push -q origin chore/x >/dev/null 2>&1
+  check "push desde un worktree → pasa" 0 $?
+  grep -qx 'GIT_DIR=' "$TMP/wt-visto"; check "el pre-push no pasa GIT_DIR a los checks" 0 $?
+  grep -q '/wt-copia$' "$TMP/wt-visto"; check "y los checks miran el worktree, no la carpeta principal" 0 $?
+fi
 
 # ── git-guardrails.sh ─────────────────────────────────────────────────────────
 if [ -f "$GIT_HOOK" ]; then
@@ -114,6 +180,16 @@ if [ -f "$GIT_HOOK" ]; then
   run_git_hook "$TMP/repo-main" "git pull origin develop"; check "pull de otra rama en main → bloquea" 2 $?
   run_git_hook "$TMP/repo-main" "git pull --ff-only origin develop"; check "pull --ff-only de otra rama → permite" 0 $?
   run_git_hook "$TMP/repo-feat" "git pull origin develop"; check "pull de otra rama en feat → permite" 0 $?
+
+  # `;` pegado a una palabra: shlex lo dejaba dentro de `--ff-only;` y los argumentos
+  # del comando siguiente se juzgaban como del git (`'.[].name'` como rama a fusionar).
+  run_git_hook "$TMP/repo-main" "git pull --ff-only; echo hola"; check "pull; otro comando → permite" 0 $?
+  run_git_hook "$TMP/repo-main" "git pull --ff-only; gh api x --jq '.[].name'"; check "pull; gh con argumentos → permite" 0 $?
+  # Y el `;` sigue separando para bloquear: el segundo comando se juzga por sí mismo.
+  run_git_hook "$TMP/repo-main" "echo hola; git push"; check "algo; push desde main → bloquea" 2 $?
+  run_git_hook "$TMP/repo-main" "git status;git commit -m x"; check "status;commit sin espacio en main → bloquea" 2 $?
+  # Un `;` entre comillas es texto, no un separador.
+  run_git_hook "$TMP/repo-feat" "git commit -m 'arregla; git push --force origin main'"; check "un ; dentro del mensaje → permite" 0 $?
 
   # Borrar una rama ya fusionada es higiene de Git Flow, no un push de estado: el
   # estado del que se hace push no es el destino del push (fricción 7 de un arranque real —
@@ -887,6 +963,12 @@ if [ -f "$CHECK_RELEASE" ]; then
   run_release rl-ok; check "versión cortada sin publicar → pasa" 0 $?
 
   # La versión de arriba ya tiene tag: este merge no publicaría nada.
+  #
+  # OJO CON LO QUE PRUEBA ESTA: el repo de prueba no tiene remoto en GitHub, así que
+  # el check no puede preguntar por el release y **cae al tag**, que es la respuesta
+  # conservadora. Es justo el camino que se quiere verificar aquí — y el que destapó
+  # que tomar un `gh release view` fallido por «no publicada» abre la puerta cuando
+  # no hay remoto, no hay red o falta permiso.
   release_repo rl-tagged "$(printf "$CORTADA")" "v0.2.0"
   run_release rl-tagged; check "versión ya publicada → falla" 1 $?
 
@@ -898,6 +980,12 @@ if [ -f "$CHECK_RELEASE" ]; then
   release_repo rl-leftover \
     "$(printf '# Changelog\n\n## [Unreleased]\n\n### Added\n\n- Quedó fuera del corte.\n\n## [0.2.0] - 2026-02-01\n\n### Added\n\n- Login con Google.\n')" ""
   run_release rl-leftover; check "Unreleased con entradas → falla" 1 $?
+
+  # Un Unreleased de más de 64 KB: con `printf | grep -q` el SIGPIPE daba la condición por
+  # falsa y el check APROBABA. Se mide el caso que fallaba abierto.
+  grande="$(for i in $(seq 1 3000); do printf -- '- Entrada número %s, con texto de relleno para el tamaño.\n' "$i"; done)"
+  release_repo rl-grande "$(printf '# Changelog\n\n## [Unreleased]\n\n### Added\n\n%s\n\n## [0.2.0] - 2026-02-01\n\n- Login.\n' "$grande")" ""
+  run_release rl-grande; check "Unreleased de más de 64 KB con entradas → falla" 1 $?
 
   # Placeholder sin fecha real (plantilla recién instanciada) no cuenta como versión.
   release_repo rl-placeholder \
