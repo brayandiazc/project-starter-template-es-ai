@@ -61,6 +61,29 @@ raw = sys.stdin.read()
 # force-push, y hasta ahora el hook lo bloqueaba (su hermano secret-guardrails ya
 # contemplaba el caso). Se salta solo hasta el delimitador, no el resto del script:
 # un comando de verdad escrito DESPUÉS del heredoc se sigue analizando.
+# `;` pegado a una palabra (`git pull --ff-only; gh api …`) no sale como token propio:
+# shlex lo deja dentro de `--ff-only;`, y los argumentos del comando siguiente se
+# juzgaban como si fueran del git. Con `&&` no pasaba porque va entre espacios. Se
+# parte la línea por los `;` que no están entre comillas: un mensaje de commit con
+# punto y coma sigue siendo un solo argumento.
+def partir_punto_y_coma(linea):
+    trozos, actual, comilla, escape = [], [], None, False
+    for c in linea:
+        if escape:
+            actual.append(c); escape = False; continue
+        if c == "\\" and comilla != "\x27":
+            actual.append(c); escape = True; continue
+        if comilla:
+            if c == comilla:
+                comilla = None
+        elif c in "\x22\x27":
+            comilla = c
+        elif c == ";":
+            trozos.append("".join(actual)); actual = []; continue
+        actual.append(c)
+    trozos.append("".join(actual))
+    return trozos
+
 def tokenizar(texto):
     piezas, hasta = [], None
     for n, linea in enumerate(texto.split("\n")):
@@ -69,7 +92,11 @@ def tokenizar(texto):
                 hasta = None
             continue
         try:
-            trozos = shlex.split(linea)
+            trozos = []
+            for i, parte in enumerate(partir_punto_y_coma(linea)):
+                if i:
+                    trozos.append(";")
+                trozos.extend(shlex.split(parte))
         except ValueError:
             return None
         if n:
