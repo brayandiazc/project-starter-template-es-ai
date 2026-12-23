@@ -248,6 +248,29 @@ Aquí no hay recomendación de proveedor, pero sí un criterio que se repite en 
 Cada uno de estos, con su credencial y su dueño, se anota en
 [`../architecture/stack.md`](../architecture/stack.md) → «Servicios activos».
 
+## Permisos: cuándo pregunta el agente
+
+Claude Code **pregunta antes de editar archivos o ejecutar comandos que puedan cambiar
+algo**. Lo fija `"defaultMode": "default"` en `.claude/settings.json`; sin esa línea,
+las versiones recientes arrancan en modo `auto`, que decide sin consultarte. Leer
+archivos y mirar el estado de git no pide permiso.
+
+Si estás empezando, déjalo así: lee qué va a hacer y, si no lo entiendes, pregúntaselo
+antes de aceptar. Cuando te estorbe, baja las preguntas de menos a más:
+
+| Quiero que no pregunte…      | Cómo                                                                                                  |
+| ---------------------------- | ----------------------------------------------------------------------------------------------------- |
+| Por un comando concreto      | En el aviso, elige la opción de no volver a preguntar. Se revisa y se quita con `/permissions`        |
+| Durante esta sesión          | Pulsa `Shift+Tab` hasta el modo que quieras. La próxima sesión vuelve a preguntar                     |
+| Al editar, solo a mí         | Pon `{"permissions": {"defaultMode": "acceptEdits"}}` en `.claude/settings.local.json`, sin versionar |
+| A nadie, en todo el proyecto | Borra la línea `defaultMode` de `.claude/settings.json`: cada persona usa su propio modo              |
+
+- **Evita `bypassPermissions`**: se salta casi todas las preguntas y solo tiene sentido en
+  una máquina aislada, sin nada que perder.
+- Leer secretos sigue prohibido y los guardrails de abajo siguen activos en cualquier modo.
+- La extensión de VS Code no lee esta línea al arrancar: ahí el modo se elige en el
+  indicador que está bajo el cuadro de texto.
+
 ## Guardrails deterministas (activos por defecto)
 
 Las reglas de [`AGENTS.md`](../../AGENTS.md) le dicen al agente qué **debería** hacer,

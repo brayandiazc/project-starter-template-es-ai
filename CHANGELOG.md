@@ -11,6 +11,20 @@ plantilla, no su vida (ver `TEMPLATE-USAGE.md`).
 
 ## [Unreleased]
 
+## [2.4.0] - 2026-12-23
+
+### Fixed
+
+- **`/instanciar` ofrecía conservar un permiso que ya no existe.** Preguntaba por el
+  `ask:[Bash]` de `settings.json`, que se quitó en la 2.0.0. Ahora describe lo que hay y
+  recomienda dejarlo.
+
+### Changed
+
+- **El agente pregunta antes de hacer cambios.** `settings.json` fija el modo `default`:
+  sin él, las versiones recientes de Claude Code arrancan en `auto`, que no consulta.
+  `docs/conventions/ai-agents.md` explica dónde y cómo desactivarlo.
+
 ## [2.3.3] - 2026-12-23
 
 ### Fixed
@@ -238,7 +252,8 @@ del repositorio. No se reconstruye aquí: inventarlo sería peor que no tenerlo.
 
 <!--
 Enlaces de comparación entre versiones:
-[Unreleased]: https://github.com/brayandiazc/project-starter-template-es-ai/compare/v2.3.3...HEAD
+[Unreleased]: https://github.com/brayandiazc/project-starter-template-es-ai/compare/v2.4.0...HEAD
+[2.4.0]: https://github.com/brayandiazc/project-starter-template-es-ai/compare/v2.3.3...v2.4.0
 [2.3.3]: https://github.com/brayandiazc/project-starter-template-es-ai/compare/v2.3.2...v2.3.3
 [2.3.2]: https://github.com/brayandiazc/project-starter-template-es-ai/compare/v2.3.1...v2.3.2
 [2.3.1]: https://github.com/brayandiazc/project-starter-template-es-ai/compare/v2.3.0...v2.3.1
