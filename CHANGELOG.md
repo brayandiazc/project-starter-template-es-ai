@@ -11,6 +11,15 @@ plantilla, no su vida (ver `TEMPLATE-USAGE.md`).
 
 ## [Unreleased]
 
+## [2.3.3] - 2026-12-23
+
+### Fixed
+
+- **El agente trabaja solo con este repositorio.** Al instanciar podía irse a otros
+  repositorios de la persona y traer su marca, sus textos legales y su stack. Ahora lo
+  prohíben `AGENTS.md` y `/instanciar`, que además deja legales, diseño y lo no decidido
+  como base pendiente en vez de resolverlo.
+
 ## [2.3.2] - 2026-12-21
 
 ### Fixed
@@ -229,7 +238,8 @@ del repositorio. No se reconstruye aquí: inventarlo sería peor que no tenerlo.
 
 <!--
 Enlaces de comparación entre versiones:
-[Unreleased]: https://github.com/brayandiazc/project-starter-template-es-ai/compare/v2.3.2...HEAD
+[Unreleased]: https://github.com/brayandiazc/project-starter-template-es-ai/compare/v2.3.3...HEAD
+[2.3.3]: https://github.com/brayandiazc/project-starter-template-es-ai/compare/v2.3.2...v2.3.3
 [2.3.2]: https://github.com/brayandiazc/project-starter-template-es-ai/compare/v2.3.1...v2.3.2
 [2.3.1]: https://github.com/brayandiazc/project-starter-template-es-ai/compare/v2.3.0...v2.3.1
 [2.3.0]: https://github.com/brayandiazc/project-starter-template-es-ai/compare/v2.2.0...v2.3.0
