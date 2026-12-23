@@ -101,6 +101,10 @@ en `docs/` — este archivo es su único índice; léelo antes de un trabajo no 
 - Nunca hagas commit de secretos ni de valores reales de `.env`. Consulta [`SECURITY.md`](SECURITY.md)
   y [`docs/conventions/secrets.md`](docs/conventions/secrets.md).
 - Nunca inventes dependencias, archivos ni APIs — verifica primero que existen.
+- Nunca busques ni copies nada de otros repositorios de la persona, en local o en GitHub
+  —marca, paleta, textos legales, stack, decisiones—, aunque tengas permiso para leerlos.
+  Solo si te lo pide para algo concreto, o para actualizar desde el `repo=` de
+  `.template-origin`. Lo que falte se pregunta o queda pendiente.
 - Nunca edites código en una rama `feat/*`/`fix/*` sin su spec en `specs/`, ni crees
   ramas de trabajo desde `main` — esas dos reglas las bloquean los hooks.
 - Nunca eludas las comprobaciones de autorización ni debilites la seguridad para que algo funcione.
