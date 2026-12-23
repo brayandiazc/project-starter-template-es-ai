@@ -19,6 +19,18 @@ Detente y avisa si estás sobre el REPO-FUENTE del template (no una instancia):
 - En ese caso, pregunta explícitamente si de verdad se quiere modificar la plantilla
   original antes de continuar.
 
+### La plantilla es una base, no una solución completa
+
+- **Trabaja solo con este repositorio y las respuestas de la persona.** No busques en sus
+  otros proyectos ni propongas cambiar a otra plantilla: lo que hay allí es de otro
+  producto, con otra marca y otro titular.
+- **Legales:** estructura de secciones y contenido marcado como pendiente. No redactes
+  las políticas ni copies las de otro proyecto.
+- **Diseño:** los tokens de `design/` son un punto de partida neutro. Déjalos como están;
+  la identidad la elige la persona, con `/identidad` si quiere propuestas.
+- **Lo que nadie haya decidido** se pregunta o queda pendiente. No lo resuelvas por
+  tu cuenta.
+
 ## Paso 1 — Detectar contexto (nuevo vs. existente)
 
 Sin preguntar aún, inspecciona el repo para deducir el contexto:

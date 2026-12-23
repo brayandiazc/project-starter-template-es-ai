@@ -11,6 +11,13 @@ plantilla, no su vida (ver `TEMPLATE-USAGE.md`).
 
 ## [Unreleased]
 
+### Changed
+
+- **El agente trabaja solo con este repositorio.** Al instanciar podía irse a otros
+  repositorios de la persona y traer su marca, sus textos legales y su stack. Ahora lo
+  prohíben `AGENTS.md` y `/instanciar`, que además deja legales, diseño y lo no decidido
+  como base pendiente en vez de resolverlo.
+
 ## [2.3.2] - 2026-12-21
 
 ### Fixed
