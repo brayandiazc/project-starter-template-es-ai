@@ -17,6 +17,12 @@ plantilla, no su vida (ver `TEMPLATE-USAGE.md`).
   `ask:[Bash]` de `settings.json`, que se quitó en la 2.0.0. Ahora describe lo que hay y
   recomienda dejarlo.
 
+### Changed
+
+- **El agente pregunta antes de hacer cambios.** `settings.json` fija el modo `default`:
+  sin él, las versiones recientes de Claude Code arrancan en `auto`, que no consulta.
+  `docs/conventions/ai-agents.md` explica dónde y cómo desactivarlo.
+
 ## [2.3.3] - 2026-12-23
 
 ### Fixed
