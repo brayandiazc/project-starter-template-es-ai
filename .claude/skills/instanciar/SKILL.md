@@ -56,10 +56,11 @@ inferir. En proyectos existentes, pre-rellena las respuestas leyendo el código.
   comandos (instalar / dev / test / lint). En existente: LÉELO del código, no preguntes.
 - **Lote D · Capacidades:** ¿API? ¿autenticación? ¿i18n? ¿SEO/web pública? ¿emails
   transaccionales? ¿sistema de diseño/UI? (Cada "no" implica borrar su convención.)
-- **Lote E · Permisos:** ¿dejar los de `.claude/settings.json` (recomendado) o ampliar en
-  `.claude/settings.local.json` los comandos de solo lectura que pasan sin preguntar? Hoy
-  pasan unas pocas consultas de `git` y `gh`, leer secretos está prohibido y lo demás
-  depende del modo de permisos de cada persona.
+- **Lote E · Permisos:** la plantilla viene en el modo que **pregunta** antes de editar o
+  ejecutar algo que pueda cambiar el proyecto. ¿Dejarlo así (recomendado, sobre todo con
+  poca experiencia) o ampliar en `.claude/settings.local.json` los comandos de solo lectura
+  que pasan sin preguntar? Di también que puede cambiarlo después, y dónde:
+  `docs/conventions/ai-agents.md` → «Permisos: cuándo pregunta el agente».
 
   Los **tres guardrails** (git, secretos y specs) vienen **activos**: solo se tocan si
   la persona lo pide expresamente, y entonces queda escrito en el ADR del Paso 6.
