@@ -11,6 +11,12 @@ plantilla, no su vida (ver `TEMPLATE-USAGE.md`).
 
 ## [Unreleased]
 
+### Fixed
+
+- **`/instanciar` ofrecía conservar un permiso que ya no existe.** Preguntaba por el
+  `ask:[Bash]` de `settings.json`, que se quitó en la 2.0.0. Ahora describe lo que hay y
+  recomienda dejarlo.
+
 ## [2.3.3] - 2026-12-23
 
 ### Fixed
